@@ -1,0 +1,6 @@
+*_local.py
+.env
+*.backup*
+*.bak*
+__pycache__/
+gold_report_status.json
