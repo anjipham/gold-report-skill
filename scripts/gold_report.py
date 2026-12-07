@@ -296,7 +296,7 @@ Viết tiếng Việt, phong cách chuyên nghiệp nhưng vẫn gần gũi, ng�
         "model": "gemma4:e2b-it-q4_K_M",
         "messages": [{"role": "user", "content": prompt}],
         "temperature": 0.7,
-        "max_tokens": 2048
+        "max_tokens": 4096
     }
     print(f"Gold Data for AI Analysis: {gold_data}")
     try:
