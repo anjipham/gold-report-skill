@@ -273,11 +273,41 @@ def get_gold_prices():
         data['VND_USD_Rate'] = "Lỗi"
         data['_errors'].append(f"VCB Forex: {str(e)[:100]}")
     
-    # Placeholder for other gold sources (DOJI, PNJ) - keep as before for now
-    data['DOJI'] = "Đang cập nhật..."
-    data['PNJ'] = "Đang cập nhật..."
-    data['_sources'].setdefault('DOJI', 'placeholder')
-    data['_sources'].setdefault('PNJ', 'placeholder')
+    # DOJI + PNJ via vang.today public API (free, no key, updates every 5 min)
+    try:
+        res = requests.get("https://vang.today/api/prices.php", headers=headers, timeout=15)
+        res.raise_for_status()
+        prices = res.json().get('prices', {})
+
+        def _fmt_vang(code, label):
+            entry = prices.get(code) or {}
+            buy, sell = entry.get('buy'), entry.get('sell')
+            if not isinstance(buy, (int, float)) or not isinstance(sell, (int, float)):
+                raise ValueError(f"{label}: missing buy/sell in vang.today response")
+            if not (50_000_000 <= buy <= sell <= 300_000_000):
+                raise ValueError(f"{label}: implausible buy/sell {buy}/{sell}")
+            text = f"Mua: {buy:,.0f}, Bán: {sell:,.0f}"
+            cb, cs = entry.get('change_buy'), entry.get('change_sell')
+            if isinstance(cb, (int, float)) and isinstance(cs, (int, float)) and (cb or cs):
+                text += f" (thay đổi: mua {cb:+,.0f}, bán {cs:+,.0f})"
+            return text
+
+        try:
+            data['DOJI'] = _fmt_vang('DOHNL', 'DOJI')
+            data['_sources']['DOJI'] = "vang.today DOHNL"
+        except Exception as e:
+            data['DOJI'] = "Đang cập nhật..."
+            data['_warnings'].append(f"DOJI: {str(e)[:100]}")
+        try:
+            data['PNJ'] = _fmt_vang('PQHNVM', 'PNJ')
+            data['_sources']['PNJ'] = "vang.today PQHNVM"
+        except Exception as e:
+            data['PNJ'] = "Đang cập nhật..."
+            data['_warnings'].append(f"PNJ: {str(e)[:100]}")
+    except Exception as e:
+        data['DOJI'] = "Đang cập nhật..."
+        data['PNJ'] = "Đang cập nhật..."
+        data['_errors'].append(f"vang.today: {str(e)[:100]}")
     
     return data
 
